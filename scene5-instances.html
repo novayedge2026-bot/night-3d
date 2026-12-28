@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>scene5</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#04060a;color:#eaf0ff;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;overflow:hidden}
+  #c{display:block;width:100%;height:100%}
+  .hud{position:fixed;inset-inline-start:16px;top:14px;max-width:min(86vw,330px);pointer-events:none}
+  .hud h1{margin:0 0 6px;font-size:19px}
+  .hud p{margin:0;font-size:13px;line-height:1.6;color:#9fb0d0}
+  .stats{position:fixed;inset-inline-start:16px;bottom:14px;font-size:11px;color:#8ea3c6;background:#0b1220cc;border:1px solid #1d2c42;border-radius:10px;padding:6px 9px;font-variant-numeric:tabular-nums;line-height:1.7}
+  .badge{position:fixed;inset-inline-end:14px;bottom:14px;font-size:11px;color:#7ff0b0;background:#0b1220cc;border:1px solid #1d2c42;border-radius:999px;padding:5px 10px}
+  .badge.err{color:#ff9b9b;border-color:#5a2222}
+</style>
+<script>
+  window.__errors=[];
+  function fail(m){ window.__errors.push(String(m)); document.title='ERR'; var b=document.getElementById('status'); if(b){b.textContent='خطأ: '+String(m).slice(0,80); b.className='badge err';} }
+  window.addEventListener('error',function(e){fail(e.message||e.error);});
+  window.addEventListener('unhandledrejection',function(e){fail('promise: '+e.reason);});
+</script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud">
+  <h1>الأداء: آلاف المجسمات</h1>
+  <p>الشكل الواحد بيتكرر آلاف المرات بـ InstancedMesh، والحركة كلها بتحصل على كارت الشاشة في vertex shader — مفيش شغل زيادة على المعالج.</p>
+</div>
+<div class="stats" id="stats">…</div>
+<div class="badge" id="status">بيتحمّل…</div>
+<script type="module">
+import * as THREE from 'three';
+
+const canvas = document.getElementById('c');
+const isSmall = Math.min(innerWidth, innerHeight) < 640;
+const cores = navigator.hardwareConcurrency || 8;
+const lowPower = isSmall || cores <= 4;
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lowPower, powerPreference:'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowPower ? 1.5 : 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x04060a);
+scene.fog = new THREE.FogExp2(0x04060a, 0.035);
+
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 120);
+camera.position.set(0, 5.2, 11);
+camera.lookAt(0, 0, 0);
+
+scene.add(new THREE.HemisphereLight(0x7fa8ff, 0x05070c, 1.1));
+const key = new THREE.DirectionalLight(0xffe7c4, 2.4); key.position.set(6, 10, 4); scene.add(key);
+const rim = new THREE.PointLight(0x7ff0b0, 120, 40, 2); rim.position.set(-8, 4, -6); scene.add(rim);
+
+const geo = new THREE.IcosahedronGeometry(0.16, 0);
+const mat = new THREE.MeshStandardMaterial({ metalness: 0.65, roughness: 0.3 });
+
+// الحركة على كارت الشاشة: بنحقن كود صغير في vertex shader
+mat.onBeforeCompile = (shader) => {
+  shader.uniforms.uTime = { value: 0 };
+  shader.vertexShader = 'uniform float uTime;\n' + shader.vertexShader.replace(
+    '#include <begin_vertex>',
+    [
+      '#include <begin_vertex>',
+      'vec4 iPos = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);',
+      'float d = length(iPos.xz);',
+      'transformed.y += sin(uTime * 1.7 - d * 0.75) * 0.7;',
+      'transformed.xz *= 1.0 + sin(uTime * 0.9 + d * 0.35) * 0.06;'
+    ].join('\n')
+  );
+  mat.userData.shader = shader;
+};
+
+let mesh = null;
+let count = 0;
+const dummy = new THREE.Object3D();
+const cA = new THREE.Color(0x2f6bff), cB = new THREE.Color(0x7ff0b0), tmp = new THREE.Color();
+
+function build(n){
+  if (mesh){ scene.remove(mesh); mesh.dispose(); }
+  count = n;
+  mesh = new THREE.InstancedMesh(geo, mat, n);
+  const side = Math.ceil(Math.sqrt(n));
+  const spread = 13;
+  let i = 0;
+  for (let x = 0; x < side && i < n; x++){
+    for (let z = 0; z < side && i < n; z++){
+      const px = (x / (side - 1) - 0.5) * spread + (Math.random() - 0.5) * 0.18;
+      const pz = (z / (side - 1) - 0.5) * spread + (Math.random() - 0.5) * 0.18;
+      dummy.position.set(px, 0, pz);
+      dummy.rotation.set(Math.random() * 3, Math.random() * 3, 0);
+      const sc = 0.55 + Math.random() * 0.8;
+      dummy.scale.setScalar(sc);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+      const r = Math.hypot(px, pz) / (spread * 0.7);
+      tmp.copy(cA).lerp(cB, Math.min(1, r));
+      mesh.setColorAt(i, tmp);
+      i++;
+    }
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  scene.add(mesh);
+}
+
+const startCount = lowPower ? 3000 : 9000;
+build(startCount);
+
+function resize(){
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+const pointer = { x:0, tx:0 };
+addEventListener('pointermove', e => { pointer.tx = (e.clientX / innerWidth) * 2 - 1; }, { passive:true });
+addEventListener('touchmove', e => { const p = e.touches[0]; pointer.tx = (p.clientX / innerWidth) * 2 - 1; }, { passive:true });
+
+const clock = new THREE.Clock();
+const statsEl = document.getElementById('stats');
+let started = 0, lastT = performance.now(), acc = 0, frames = 0, fps = 0, slowWindows = 0;
+
+function tick(){
+  const t = clock.getElapsedTime();
+  pointer.x += (pointer.tx - pointer.x) * 0.05;
+  if (mat.userData.shader) mat.userData.shader.uniforms.uTime.value = t;
+
+  camera.position.x = pointer.x * 2.2;
+  camera.position.y = 5.2 - Math.sin(t * 0.4) * 0.6;
+  camera.lookAt(0, 0, 0);
+  scene.rotation.y = Math.sin(t * 0.12) * 0.15;
+
+  renderer.render(scene, camera);
+
+  // قياس الإطارات في الثانية، ولو الجهاز تعبان بنقلل العدد لوحده
+  frames++;
+  const now = performance.now();
+  acc += now - lastT; lastT = now;
+  if (acc >= 500){
+    fps = Math.round((frames * 1000) / acc);
+    acc = 0; frames = 0;
+    if (fps < 40 && count > 1200){
+      slowWindows++;
+      if (slowWindows >= 3){ build(Math.max(1200, Math.floor(count * 0.6))); slowWindows = 0; }
+    } else { slowWindows = 0; }
+    statsEl.innerHTML = 'إطارات: <b>' + fps + '</b> /ثانية<br>مجسمات: <b>' + count.toLocaleString('en-US') + '</b><br>أداء تلقائي: ' + (lowPower ? 'موبايل' : 'ديسكتوب');
+    window.__fps = fps; window.__count = count;
+  }
+
+  if (!started){ started = 1; document.title = 'READY scene5'; document.getElementById('status').textContent = 'جاهز ✓'; }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

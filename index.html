@@ -1,9 +1,53 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مشاهد 3D — وردية الليل</title>
-<style>body{font-family:system-ui,sans-serif;background:#0b0f19;color:#e8eefc;display:grid;place-items:center;height:100vh;margin:0;text-align:center}h1{font-size:22px}</style>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#06080e;color:#eaf0ff;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;line-height:1.6}
+  .wrap{max-width:820px;margin:0 auto;padding:28px 18px 60px}
+  h1{font-size:26px;margin:0 0 8px}
+  .lead{color:#9fb0d0;font-size:14px;margin:0 0 26px}
+  .grid{display:grid;gap:12px}
+  @media(min-width:700px){.grid{grid-template-columns:1fr 1fr}}
+  a.card{display:block;text-decoration:none;color:inherit;background:linear-gradient(180deg,#0d1420,#0a0f18);border:1px solid #1b2739;border-radius:14px;padding:16px 16px 14px;transition:transform .15s ease,border-color .15s ease}
+  a.card:active{transform:scale(.99)}
+  @media(hover:hover){a.card:hover{border-color:#2f6bff;transform:translateY(-2px)}}
+  .num{display:inline-flex;width:26px;height:26px;border-radius:8px;background:#16233a;color:#9fc4ff;align-items:center;justify-content:center;font-size:13px;font-weight:700;margin-inline-end:8px}
+  .card h2{display:flex;align-items:center;font-size:16px;margin:0 0 6px}
+  .card p{margin:0;font-size:13px;color:#9fb0d0}
+  .foot{margin-top:26px;font-size:12px;color:#67799b}
+</style>
 </head>
-<body><div><h1>الصفحة بتتبني…</h1><p id="s">placeholder</p></div>
-<script>document.getElementById('s').textContent='JS شغال — '+new Date().toISOString();</script>
-</body></html>
+<body>
+<div class="wrap">
+  <h1>مشاهد 3D اتعملت في وردية الليل</h1>
+  <p class="lead">خمسة مشاهد بكود Three.js، كل واحد فيهم بيطبّق حاجة مختلفة اتعلمتها من تلات كورسات. كلهم بيفتحوا على الموبايل عادي.</p>
+  <div class="grid">
+    <a class="card" href="scene1-materials.html">
+      <h2><span class="num">١</span> استوديو المواد</h2>
+      <p>معدن وزجاج وطلاء لامع وطين مطفي، بنفس الإضاءة وبيئة انعكاسات حقيقية.</p>
+    </a>
+    <a class="card" href="scene2-scroll.html">
+      <h2><span class="num">٢</span> نفق السكرول</h2>
+      <p>الكاميرا بتسافر جوه نفق حلقات مع النزول بالصفحة، والماوس بيلف بيها.</p>
+    </a>
+    <a class="card" href="scene3-arabic.html">
+      <h2><span class="num">٣</span> نص عربي 3D</h2>
+      <p>كلمة عربية اتصلت صح واتحولت لمجسم مجسّم بكود، بلمعة معدن وهالة ضوء.</p>
+    </a>
+    <a class="card" href="scene4-model.html">
+      <h2><span class="num">٤</span> نموذج جاهز GLB</h2>
+      <p>موديل حقيقي متحمّل جوه الريبو، بتلف حواليه بإيدك وتقرّب منه.</p>
+    </a>
+    <a class="card" href="scene5-instances.html">
+      <h2><span class="num">٥</span> الأداء</h2>
+      <p>آلاف المجسمات في نفس اللحظة، والحركة على كارت الشاشة، وعدّاد إطارات بيتأقلم لوحده.</p>
+    </a>
+  </div>
+  <p class="foot">اتبنى بالكود على Three.js r170 · الصفحات بتشتغل على أي متصفح حديث.</p>
+</div>
+</body>
+</html>

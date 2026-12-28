@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>scene3</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#05070d;color:#eaf0ff;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;overflow:hidden}
+  #c{display:block;width:100%;height:100%}
+  .hud{position:fixed;inset-inline-start:16px;top:14px;max-width:min(86vw,330px);pointer-events:none}
+  .hud h1{margin:0 0 6px;font-size:19px}
+  .hud p{margin:0;font-size:13px;line-height:1.6;color:#9fb0d0}
+  .badge{position:fixed;inset-inline-end:14px;bottom:14px;font-size:11px;color:#7ff0b0;background:#0b1220cc;border:1px solid #1d2c42;border-radius:999px;padding:5px 10px}
+  .badge.err{color:#ff9b9b;border-color:#5a2222}
+</style>
+<script>
+  window.__errors=[];
+  function fail(m){ window.__errors.push(String(m)); document.title='ERR'; var b=document.getElementById('status'); if(b){b.textContent='خطأ: '+String(m).slice(0,80); b.className='badge err';} }
+  window.addEventListener('error',function(e){fail(e.message||e.error);});
+  window.addEventListener('unhandledrejection',function(e){fail('promise: '+e.reason);});
+</script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud">
+  <h1>نص عربي 3D</h1>
+  <p>الكلمة اتصلت بالعربي صح (حروف متصلة)، وبعدين اتحولت لمجسم ثلاثي الأبعاد بكود. حرّك الماوس أو صباعك.</p>
+</div>
+<div class="badge" id="status">بيتحمّل…</div>
+<script type="module">
+import * as THREE from 'three';
+import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const canvas = document.getElementById('c');
+const isSmall = Math.min(innerWidth, innerHeight) < 640;
+const lowPower = isSmall || (navigator.hardwareConcurrency || 8) <= 4;
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lowPower, powerPreference:'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowPower ? 1.7 : 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.2;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x05070d);
+scene.fog = new THREE.Fog(0x05070d, 10, 26);
+
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 60);
+camera.position.set(0, 0, 8.4);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.05).texture;
+scene.environmentIntensity = 1.1;
+
+const key = new THREE.DirectionalLight(0xfff0d8, 3.6); key.position.set(3, 5, 6); scene.add(key);
+const rimA = new THREE.PointLight(0x4f8cff, 90, 22, 2); rimA.position.set(-4, 2, 3); scene.add(rimA);
+const rimB = new THREE.PointLight(0x7ff0b0, 60, 20, 2); rimB.position.set(4, -2.5, 2); scene.add(rimB);
+scene.add(new THREE.AmbientLight(0x2a3c5a, 0.9));
+
+const loader = new SVGLoader();
+
+async function makeText(url, targetWidth, depth, material){
+  const svg = await fetch(url).then(r => { if (!r.ok) throw new Error('fetch ' + url + ' ' + r.status); return r.text(); });
+  const data = loader.parse(svg);
+  const shapes = [];
+  data.paths.forEach(p => { SVGLoader.createShapes(p).forEach(s => shapes.push(s)); });
+  if (!shapes.length) throw new Error('no shapes in ' + url);
+  const geo = new THREE.ExtrudeGeometry(shapes, {
+    depth,
+    bevelEnabled: true,
+    bevelThickness: depth * 0.12,
+    bevelSize: depth * 0.09,
+    bevelSegments: 2,
+    curveSegments: lowPower ? 3 : 5
+  });
+  geo.center();
+  const box = new THREE.Box3().setFromBufferAttribute(geo.attributes.position);
+  const size = new THREE.Vector3(); box.getSize(size);
+  const s = targetWidth / size.x;
+  geo.scale(s, s, s);
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, material);
+  return mesh;
+}
+
+const metal = new THREE.MeshStandardMaterial({ color: 0xf3f6ff, metalness: 0.96, roughness: 0.16, side: THREE.DoubleSide });
+const subMat = new THREE.MeshStandardMaterial({ color: 0x8fb6ff, metalness: 0.7, roughness: 0.35, side: THREE.DoubleSide });
+
+const group = new THREE.Group();
+scene.add(group);
+
+const title = await makeText('arabic-title.svg', 5.4, 260, metal);
+title.position.y = 0.55;
+group.add(title);
+
+const sub = await makeText('arabic-sub.svg', 2.6, 200, subMat);
+sub.position.set(0, -1.15, -0.2);
+group.add(sub);
+
+// هالة خلفية: نفس النص بحجم أكبر وشفافية منخفضة
+const glowMat = new THREE.MeshBasicMaterial({ color: 0x2f6bff, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false });
+const glow = new THREE.Mesh(title.geometry.clone(), glowMat);
+glow.scale.set(1.12, 1.12, 1.5);
+glow.position.set(0, 0.55, -0.35);
+group.add(glow);
+
+// شرايط ضوء صغيرة
+const sparkGeo = new THREE.BufferGeometry();
+const N = lowPower ? 120 : 260;
+const arr = new Float32Array(N * 3);
+for (let i = 0; i < N; i++){
+  arr[i*3] = (Math.random() - 0.5) * 14;
+  arr[i*3+1] = (Math.random() - 0.5) * 8;
+  arr[i*3+2] = (Math.random() - 0.5) * 10 - 2;
+}
+sparkGeo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+const sparks = new THREE.Points(sparkGeo, new THREE.PointsMaterial({ color: 0x9fc4ff, size: 0.035, transparent: true, opacity: 0.7, depthWrite: false }));
+scene.add(sparks);
+
+function resize(){
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  const fit = Math.min(1, (w / h) / 1.35);
+  group.scale.setScalar(0.62 + fit * 0.38);
+}
+addEventListener('resize', resize); resize();
+
+const pointer = { x:0, y:0, tx:0, ty:0 };
+function onMove(e){
+  const p = e.touches ? e.touches[0] : e;
+  pointer.tx = (p.clientX / innerWidth) * 2 - 1;
+  pointer.ty = (p.clientY / innerHeight) * 2 - 1;
+}
+addEventListener('pointermove', onMove, { passive:true });
+addEventListener('touchmove', onMove, { passive:true });
+
+const clock = new THREE.Clock();
+let started = 0;
+function tick(){
+  const t = clock.getElapsedTime();
+  pointer.x += (pointer.tx - pointer.x) * 0.06;
+  pointer.y += (pointer.ty - pointer.y) * 0.06;
+
+  group.rotation.y = pointer.x * 0.45 + Math.sin(t * 0.35) * 0.12;
+  group.rotation.x = -pointer.y * 0.22;
+  group.position.y = Math.sin(t * 0.9) * 0.06;
+  sparks.rotation.z = t * 0.02;
+
+  renderer.render(scene, camera);
+  if (!started){ started = 1; document.title = 'READY scene3'; document.getElementById('status').textContent = 'جاهز ✓'; }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

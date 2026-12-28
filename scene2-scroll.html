@@ -52,7 +52,7 @@ renderer.toneMappingExposure = 1.1;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x05070c);
-scene.fog = new THREE.FogExp2(0x05070c, 0.028);
+scene.fog = new THREE.FogExp2(0x05070c, 0.018);
 
 const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 300);
 camera.position.set(0, 0, 6);
@@ -133,12 +133,15 @@ function tick(){
   camera.position.x = pointer.x * 1.4;
   camera.position.y = -pointer.y * 0.9;
   camera.rotation.z = pointer.x * 0.06;
-  camera.lookAt(pointer.x * 1.2, -pointer.y * 0.6, camera.position.z - 12);
+  camera.lookAt(pointer.x * 1.2, -pointer.y * 0.6, camera.position.z - 14);
 
   for (let i = 0; i < RINGS; i++){
-    dummy.position.set(0, 0, -i * GAP);
-    dummy.rotation.z = t * 0.12 + i * 0.06;
-    const s = 1 + Math.sin(t * 0.8 + i * 0.35) * 0.03;
+    // النفق بيلف حوالين نفسه: كل حلقة متزحلقة شوية عن اللي قبلها
+    const a = i * 0.22 + t * 0.05;
+    const bend = 1.9;
+    dummy.position.set(Math.sin(a) * bend, Math.cos(a) * bend * 0.7, -i * GAP);
+    dummy.rotation.set(0, 0, a);
+    const s = 1 + Math.sin(t * 0.8 + i * 0.35) * 0.05;
     dummy.scale.set(s, s, 1);
     dummy.updateMatrix();
     rings.setMatrixAt(i, dummy.matrix);

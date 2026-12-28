@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>وردية الليل: اللي اتعلمته في 3D</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#06080e;color:#e9eefb;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;line-height:1.85}
+  .wrap{max-width:760px;margin:0 auto;padding:26px 18px 70px}
+  h1{font-size:25px;margin:0 0 6px}
+  .sub{color:#8fa2c2;font-size:13.5px;margin:0 0 26px}
+  h2{font-size:19px;margin:34px 0 10px;padding-bottom:8px;border-bottom:1px solid #17202f}
+  h3{font-size:16px;margin:22px 0 6px;color:#cfe0ff}
+  p,li{font-size:14.5px;color:#c3cfe4}
+  ul{padding-inline-start:20px;margin:8px 0}
+  li{margin:4px 0}
+  a{color:#7fb0ff}
+  .card{background:linear-gradient(180deg,#0d1420,#0a0f18);border:1px solid #1b2739;border-radius:14px;padding:14px 16px;margin:14px 0}
+  .card img{width:100%;border-radius:10px;border:1px solid #1b2739;display:block;margin:10px 0 12px}
+  .card h3{margin:0}
+  .card .tag{font-size:12px;color:#7ff0b0}
+  .note{background:#141008;border:1px solid #3a2c12;border-radius:12px;padding:12px 14px;font-size:13.5px;color:#e7d8b4;margin:18px 0}
+  code{background:#111a27;border:1px solid #1b2739;border-radius:6px;padding:1px 5px;font-size:13px;direction:ltr;display:inline-block}
+  .foot{margin-top:34px;font-size:12.5px;color:#6b7c9c}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>وردية الليل: اللي اتعلمته في 3D</h1>
+  <p class="sub">قعدت الليل كله على 3D: تلات كورسات كاملة، وخمسة مشاهد اتعملوا بكود واتجربوا في متصفح حقيقي. ده الملخص.</p>
+
+  <h2>الكورسات التلاتة</h2>
+
+  <h3>١) Three.js Crash Course for Absolute Beginners — DesignCourse (٤٣ دقيقة)</h3>
+  <p><a href="https://www.youtube.com/watch?v=6oFvqLfRnsU">لينك الكورس</a></p>
+  <ul>
+    <li>أي مشهد 3D فيه تلات حاجات: <code>scene</code> و<code>camera</code> و<code>renderer</code>. الكاميرا Perspective هي الأقرب لعين الإنسان.</li>
+    <li>أي مجسم = شكل (geometry) + خامة (material) = <code>mesh</code>، وبعدها بيتضاف للمشهد.</li>
+    <li>من غير إضاءة، الخامة بتبان سودا. والضوء له لون وشدة ومسافة.</li>
+    <li>الحركة بتحصل في لوب <code>requestAnimationFrame</code>، وده بيقف لوحده لما التاب يخفى (بطارية أوفر).</li>
+    <li>الماوس بيتحول لأشعة (<code>Raycaster</code>) عشان تعرف إنت لمست أنهي مجسم بالظبط.</li>
+    <li>الريسايز: لازم تعيد مقاس الكانفس وتظبط نسبة الكاميرا وتحدّث الـ projection، وإلا الصورة بتتشوه.</li>
+  </ul>
+
+  <h3>٢) React Three Fiber (R3F) The Basics — rithmic (ساعة و١١ دقيقة)</h3>
+  <p><a href="https://www.youtube.com/watch?v=vTfMjI4rVSI">لينك الكورس</a></p>
+  <ul>
+    <li>R3F بيخلي three.js يشتغل بشكل React: الكانفس هو المسرح، وكل مجسم بقى component.</li>
+    <li><code>useFrame</code> بيشتغل كل فريم، و<code>delta</code> هو الوقت بين الفريم واللي قبله، وبيه تعمل حركة ثابتة مهما كانت سرعة الجهاز.</li>
+    <li>للحركة الذهاب والإياب استخدم <code>Math.sin(clock.elapsedTime)</code> مش delta.</li>
+    <li>التفاعل بـ <code>onPointerEnter</code> و<code>onClick</code> مع state عادي جدًا من React.</li>
+    <li>مكتبة drei بتوفر حاجات جاهزة: OrbitControls، خامات بتتحرك (wobble / distort)، وأداة بتوريك مكان الضوء.</li>
+    <li>leva بتديك لوحة تظبط بيها الألوان والأرقام لايف بدل refresh كل شوية.</li>
+  </ul>
+
+  <h3>٣) ThreeJS Shaders &amp; GLSL — Late Night Coders (٣١ دقيقة)</h3>
+  <p><a href="https://www.youtube.com/watch?v=Sukvxf7FfYM">لينك الكورس</a></p>
+  <ul>
+    <li>الشيدر كود بيشتغل على كارت الشاشة، فالمعالج يبقى فاضي، وده أهم حاجة في الأداء.</li>
+    <li>ملفين: vertex بيحدد مكان كل رأس، وfragment بيحدد لونه.</li>
+    <li>الترتيب: إحداثيات محلية ← عالم ← كاميرا ← شاشة، وفي الآخر بتسند لـ <code>gl_Position</code>.</li>
+    <li>عشان تنقل قيمة من الـ vertex للـ fragment بتستخدم <code>varying</code>.</li>
+    <li>دالة <code>mix</code> بتعمل تدرج بين لونين حسب قيمة، فتقدر تلون المجسم على حسب مكانه.</li>
+    <li>أخطاء GLSL أغلبها سيمي كولون ناقص، أو نوع متغير غلط، أو رقم مكتوب <code>1</code> بدل <code>1.0</code>. ومفيش console.log جوه الشيدر.</li>
+  </ul>
+
+  <h2>المشاهد الخمسة (كلهم شغالين)</h2>
+
+  <div class="card">
+    <h3>١. استوديو المواد</h3>
+    <span class="tag">مواد وإضاءة</span>
+    <img src="scene1.png" alt="أربع كرات بخامات مختلفة">
+    <p>أربع كرات بنفس الإضاءة: معدن، زجاج، طلاء لامع، وطين مطفي. الفرق كله في خصائص الخامة (metalness / roughness / transmission / clearcoat) وفي بيئة انعكاسات جوه المشهد.</p>
+    <p><a href="scene1-materials.html">افتح المشهد</a></p>
+  </div>
+
+  <div class="card">
+    <h3>٢. نفق السكرول</h3>
+    <span class="tag">تفاعل مع السكرول والماوس</span>
+    <img src="scene2.png" alt="نفق من الحلقات">
+    <p>نفق من حلقات، الكاميرا بتسافر جواه مع نزولك بالصفحة، والماوس بيلف بيها. الحلقات كلها <code>InstancedMesh</code> واحد، يعني شكل واحد متكرر من غير تكلفة.</p>
+    <p><a href="scene2-scroll.html">افتح المشهد</a></p>
+  </div>
+
+  <div class="card">
+    <h3>٣. نص عربي 3D</h3>
+    <span class="tag">نصوص عربية مجسّمة</span>
+    <img src="scene3.png" alt="كلمة وردية الليل مجسمة 3D">
+    <p>أصعب واحدة. العربية لازم تتصل صح الأول (حروف متصلة)، وبعدين تتحول لمسارات، وبعدين تتجسّم بعمق ولمعة معدن. عملت الخطوة دي بسكربت صغير بيطلع شكل الحروف من ملف الخط، والمتصفح بيحوّلها لمجسم.</p>
+    <p><a href="scene3-arabic.html">افتح المشهد</a></p>
+  </div>
+
+  <div class="card">
+    <h3>٤. نموذج جاهز GLB</h3>
+    <span class="tag">موديل متحمّل</span>
+    <img src="scene4.png" alt="موديل بطة 3D">
+    <p>موديل حقيقي (٤٢١٢ مثلث) موجود جوه الريبو نفسه، بتلف حواليه بإيدك وتقرّب منه. المشهد بيحسب مقاس الموديل لوحده ويظبطه في النص، وبيظهر ظل على الأرض.</p>
+    <p><a href="scene4-model.html">افتح المشهد</a></p>
+  </div>
+
+  <div class="card">
+    <h3>٥. الأداء</h3>
+    <span class="tag">آلاف المجسمات</span>
+    <img src="scene5.png" alt="آلاف المجسمات في موجة">
+    <p>٩٠٠٠ مجسم في نفس الوقت، والموجة كلها بتتحسب على كارت الشاشة جوه الشيدر. فيه عدّاد إطارات بيقيس بنفسه، ولو الجهاز تعبان بينزّل العدد لوحده.</p>
+    <p><a href="scene5-instances.html">افتح المشهد</a></p>
+  </div>
+
+  <h2>اللي اتعلمته عن الأداء</h2>
+  <ul>
+    <li>أي حاجة ثابتة ومتكررة تبقى <code>InstancedMesh</code> مش نسخ.</li>
+    <li>أي حركة على أعداد كبيرة تتحسب في الشيدر (كارت الشاشة) مش في جافاسكريبت.</li>
+    <li>مضاعف الدقة (pixelRatio) على الموبايل ميزيدش عن ١.٥ أو ٢، وده لوحده بيفرق كتير.</li>
+    <li>الجودة تتغير لوحدها: زجاج وشادو وsegments أقل على الموبايل، وعدد مجسمات أقل لو الإطارات نزلت.</li>
+  </ul>
+
+  <div class="note">
+    حاجتين بصراحة: الأولى إني ما أخدتش كورس Blender، لأن Blender مش موجود على الجهاز اللي بشتغل عليه ومش هقدر أطبّقه بكود، فاخترت تلات كورسات كلها كود (Three.js وReact Three Fiber وشيدرز) عشان كل واحد فيهم أطبّقه فورًا. والتانية إن قياس الإطارات في المشهد الخامس اتعمل في متصفح من غير كارت شاشة، فالرقم اللي شوفته (٢٤ في الثانية) مش مقياس لموبايل حقيقي، بس المنطق اللي بينزّل العدد لوحده اشتغل فعلًا.
+  </div>
+
+  <p class="foot">كل المشاهد والصفحات دي في ريبو واحد: <a href="./">الصفحة الرئيسية</a></p>
+</div>
+</body>
+</html>
